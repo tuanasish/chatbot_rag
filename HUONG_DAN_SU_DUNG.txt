@@ -1,0 +1,181 @@
+================================================================================
+          HƯỚNG DẪN CÀI ĐẶT VÀ SỬ DỤNG CHATBOT RAG
+================================================================================
+
+================================================================================
+PHẦN 1: CHUẨN BỊ BAN ĐẦU
+================================================================================
+
+1.1. Những thứ bạn cần cài đặt trước:
+--------------------------------------
+- Python 3.10 trở lên (tải tại python.org)
+- Docker Desktop (tải tại docker.com) - dùng để chạy giao diện web
+- Tài khoản Google (để lấy API key và kết nối Google Drive)
+- Tài khoản Supabase (miễn phí tại supabase.com) - dùng làm database
+
+1.2. Lấy các API Key cần thiết:
+-------------------------------
+
+a) Google Gemini API Key:
+   - Vào https://makersuite.google.com/app/apikey
+   - Đăng nhập bằng tài khoản Google
+   - Bấm "Create API Key" 
+   - Copy key này lại, sẽ dùng sau
+
+b) Google Drive API:
+   - Vào https://console.cloud.google.com
+   - Tạo project mới (hoặc chọn project có sẵn)
+   - Bật Google Drive API
+   - Tạo OAuth 2.0 credentials
+   - Tải file credentials.json về và đặt vào thư mục gốc của dự án
+   - Thêm địa chỉ redirect URI: http://localhost:8080/
+
+c) Supabase:
+   - Đăng ký tài khoản tại supabase.com
+   - Tạo project mới
+   - Vào Settings > API để lấy:
+     + Project URL
+     + Project API Key (anon/public)
+   - Vào SQL Editor, chạy file database/migration.sql để tạo bảng
+
+================================================================================
+PHẦN 2: CÀI ĐẶT DỰ ÁN
+================================================================================
+
+2.1. Cài đặt thư viện Python:
+------------------------------
+Mở terminal/command prompt, di chuyển vào thư mục dự án và chạy:
+
+    pip install -r requirements.txt
+
+Đợi khoảng 2-3 phút để nó cài hết các thư viện cần thiết.
+
+2.2. Cấu hình file .env:
+------------------------
+Trong thư mục gốc, tạo file tên là ".env" (không có đuôi gì cả) và điền:
+
+GOOGLE_API_KEY=AIza...  (key Gemini bạn vừa lấy)
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_DRIVE_FOLDER_ID=...  (ID của folder Google Drive chứa tài liệu)
+SUPABASE_URL=https://...
+SUPABASE_KEY=eyJ...
+PORT=8000
+
+Lưu ý: GOOGLE_DRIVE_FOLDER_ID lấy từ URL của folder trên Google Drive.
+Ví dụ: https://drive.google.com/drive/folders/1ABC123xyz
+Thì ID là: 1ABC123xyz
+
+================================================================================
+PHẦN 3: CHẠY CHATBOT
+================================================================================
+
+3.1. Khởi động Backend (API):
+------------------------------
+Mở terminal trong thư mục dự án và chạy:
+
+    python main.py
+
+Bạn sẽ thấy dòng chữ:
+    "INFO:     Uvicorn running on http://0.0.0.0:8000"
+
+Đừng tắt cửa sổ này! Để nó chạy ngầm.
+
+3.2. Đồng bộ tài liệu từ Google Drive:
+---------------------------------------
+Lần đầu tiên chạy, bạn cần đồng bộ tài liệu vào database.
+
+Mở trình duyệt, truy cập:
+    http://localhost:8000/sync
+
+Nó sẽ yêu cầu bạn đăng nhập Google để cấp quyền truy cập Drive.
+Sau khi đăng nhập xong, nó sẽ tự động tải và xử lý các file PDF, Word, Excel
+trong folder bạn đã chỉ định.
+
+Quá trình này có thể mất vài phút tùy số lượng tài liệu.
+
+3.3. Khởi động giao diện Web (Open WebUI):
+-------------------------------------------
+Mở terminal MỚI (giữ nguyên terminal cũ đang chạy python main.py)
+
+Di chuyển vào thư mục UI:
+    cd UI/open-webui
+
+Chạy Docker:
+    docker compose up -d
+
+Đợi khoảng 1-2 phút để Docker tải và khởi động các container.
+
+3.4. Truy cập giao diện chat:
+------------------------------
+Mở trình duyệt, vào:
+    http://localhost:3000
+
+Lần đầu tiên, bạn sẽ cần:
+- Tạo tài khoản (tài khoản đầu tiên sẽ là Admin)
+- Vào Settings > Connections
+- Thêm kết nối OpenAI API:
+  + API Base URL: http://host.docker.internal:8000/v1
+  + API Key: sk-123 (gõ gì cũng được, không quan trọng)
+- Save lại
+
+Bây giờ bạn đã có thể chat với chatbot rồi!
+
+================================================================================
+PHẦN 4: SỬ DỤNG HÀNG NGÀY
+================================================================================
+
+4.1. Mỗi lần muốn dùng chatbot:
+--------------------------------
+Bước 1: Mở Docker Desktop (nếu chưa mở)
+Bước 2: Mở terminal, chạy: python main.py
+Bước 3: Vào http://localhost:3000 trên trình duyệt
+Bước 4: Chọn model "rag-chatbot" và bắt đầu chat!
+
+4.2. Thêm tài liệu mới:
+-----------------------
+- Upload file vào folder Google Drive đã cấu hình
+- Vào http://localhost:8000/sync để đồng bộ lại
+- Xong! Chatbot đã có thể trả lời dựa trên tài liệu mới
+
+4.3. Cho người khác test (qua Internet):
+-----------------------------------------
+Nếu bạn muốn gửi link cho khách hàng/đồng nghiệp test:
+
+Bước 1: Tải Ngrok tại ngrok.com/download
+Bước 2: Giải nén và chạy file ngrok.exe
+Bước 3: Gõ lệnh: ngrok http 3000
+Bước 4: Copy link https://...ngrok-free.app và gửi cho người khác
+
+Lưu ý: Đừng tắt máy khi người khác đang test!
+
+================================================================================
+PHẦN 5: XỬ LÝ SỰ CỐ
+================================================================================
+
+5.1. Lỗi "Quota exceeded" (429):
+--------------------------------
+Nguyên nhân: Bạn đã dùng hết quota miễn phí của Google Gemini API.
+Giải pháp: Đợi 1 phút rồi thử lại, hoặc nâng cấp lên gói trả phí.
+
+5.2. Chatbot trả lời sai hoặc không liên quan:
+-----------------------------------------------
+Nguyên nhân: Tài liệu chưa được đồng bộ hoặc câu hỏi quá mơ hồ.
+Giải pháp: 
+- Chạy lại /sync để cập nhật tài liệu
+- Hỏi câu hỏi cụ thể hơn
+
+5.3. Docker không chạy được:
+-----------------------------
+Nguyên nhân: Docker Desktop chưa bật hoặc bị lỗi.
+Giải pháp: 
+- Mở Docker Desktop
+- Click chuột phải vào icon Docker > Restart
+- Đợi icon chuyển sang màu xanh rồi chạy lại docker compose up -d
+
+5.4. Không kết nối được Supabase:
+----------------------------------
+Nguyên nhân: Sai URL hoặc API key, hoặc chưa chạy migration.
+Giải pháp:
+- Kiểm tra lại file .env
+- Vào Supabase SQL Editor, chạy lại file database/migration.sql
