@@ -16,6 +16,8 @@ langchain-community
 pypdf
 python-docx
 openpyxl
+docx2txt
+pywin32  # Windows only - for reading .doc files
 
 # API Server
 fastapi
